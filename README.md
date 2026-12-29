@@ -1,6 +1,6 @@
 # OCI A1 Capacity Sniper
 
-Continuously retries launching an Oracle Cloud Infrastructure (OCI) `VM.Standard.A1.Flex` instance every **70 seconds** (4 attempts per 5-minute GitHub Actions cron run) using the official OCI REST API signer, with no credentials or OCIDs committed to git.
+Continuously retries launching an Oracle Cloud Infrastructure (OCI) `VM.Standard.A1.Flex` instance at a configurable interval (default **120 seconds**, avoiding `429` rate limits) using the official OCI REST API signer, with no credentials or OCIDs committed to git.
 
 ## How it works
 
@@ -8,7 +8,7 @@ Continuously retries launching an Oracle Cloud Infrastructure (OCI) `VM.Standard
 - Performs a **pre-flight check** on startup (and after any network timeout/ambiguous error) to verify auth and stop immediately if an active instance with the same `displayName` or `VM.Standard.A1.Flex` shape already exists.
 - Uses idempotent `opc-retry-token` headers on ambiguous retries so a dropped connection never spawns duplicate instances.
 - Classifies responses cleanly:
-  - `Out of host capacity` -> retries every `INTERVAL_SECONDS` (default `70s`).
+  - `Out of host capacity` -> retries every `INTERVAL_SECONDS` (default `120s`).
   - `429 TooManyRequests` -> honors `Retry-After` or applies exponential backoff (`120s` up to `600s`).
   - Fatal errors (`401`, `403`, `404`, `LimitExceeded`, `InvalidParameter`) -> stops immediately instead of looping.
   - Success (`200`/`201`) -> optionally waits for `RUNNING`, sends optional Discord/Telegram alert, outputs `created=true`, and the GitHub Actions workflow **automatically disables itself**.
@@ -37,16 +37,16 @@ Continuously retries launching an Oracle Cloud Infrastructure (OCI) `VM.Standard
 
 3. Ensure **Settings -> Actions -> General -> Workflow permissions** allows **Read and write permissions** (optional — only needed so the workflow can auto-disable itself once the instance is acquired).
 4. Test first via **Actions -> OCI A1 Capacity Sniper -> Run workflow** with `dry_run` checked.
-5. Once the dry run passes, run the workflow with `dry_run` unchecked. The `schedule` cron (`*/5 * * * *`) triggers every 5 minutes and makes 4 attempts spaced 70 seconds apart (~3.5 minutes of retries) until the instance is launched.
+5. Once the dry run passes, run the workflow with `dry_run` unchecked. The `schedule` cron (`17 */6 * * *`, offset off `:00` to avoid congestion) starts a fresh 330-minute (5.5-hour) loop every 6 hours until the instance is launched.
 
 ### Optional Repository Variables
 
 Set these under **Settings -> Secrets and variables -> Actions -> Variables** if you want to tune defaults without editing the workflow:
 
-- `INTERVAL_SECONDS` (default: `70`)
-- `MAX_ATTEMPTS` (default: `4`)
+- `INTERVAL_SECONDS` (default: `120`)
 - `JITTER_SECONDS` (default: `0`)
-- `MAX_DURATION_SECONDS` (default: `300` = 5 minutes per cron batch)
+- `MAX_DURATION_SECONDS` (default: `19800` = 5.5 hours)
+- `MAX_ATTEMPTS` (default: `0` = unlimited within window)
 - `STOP_ON_EXISTING_SHAPE` (default: `true` for `VM.Standard.A1.Flex`)
 - `WAIT_FOR_RUNNING` (default: `true`)
 - `MASK_IDS` (default: `true`)
