@@ -1,0 +1,103 @@
+name: OCI A1 Capacity Sniper
+
+on:
+  workflow_dispatch:
+    inputs:
+      interval_seconds:
+        description: "Seconds between launch attempts (minimum 10)"
+        required: false
+        default: "65"
+        type: string
+      max_duration_minutes:
+        description: "How long this run loops before exiting for the next run (max ~330)"
+        required: false
+        default: "330"
+        type: string
+      dry_run:
+        description: "Validate auth and payload without launching an instance"
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    # Runs every 6 hours; each run loops for 330 minutes (5.5 hours) inside the job.
+    - cron: "0 */6 * * *"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: oci-a1-sniper
+  cancel-in-progress: false
+
+jobs:
+  snipe:
+    name: Retry OCI instance launch
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Run OCI sniper
+        id: sniper
+        env:
+          OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_TENANCY_OCID: ${{ secrets.OCI_TENANCY_OCID }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_PRIVATE_KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+          OCI_KEY_PASSPHRASE: ${{ secrets.OCI_KEY_PASSPHRASE }}
+          OCI_LAUNCH_PAYLOAD_JSON: ${{ secrets.OCI_LAUNCH_PAYLOAD_JSON }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          INTERVAL_SECONDS: ${{ inputs.interval_seconds || vars.INTERVAL_SECONDS || '65' }}
+          JITTER_SECONDS: ${{ vars.JITTER_SECONDS || '0' }}
+          INPUT_MAX_DURATION_MINUTES: ${{ inputs.max_duration_minutes }}
+          DEFAULT_MAX_DURATION_SECONDS: ${{ vars.MAX_DURATION_SECONDS || '19800' }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          STOP_ON_EXISTING_SHAPE: ${{ vars.STOP_ON_EXISTING_SHAPE || 'true' }}
+          WAIT_FOR_RUNNING: ${{ vars.WAIT_FOR_RUNNING || 'true' }}
+          MASK_IDS: ${{ vars.MASK_IDS || 'true' }}
+        run: |
+          if [ -n "${INPUT_MAX_DURATION_MINUTES:-}" ]; then
+            if ! [[ "$INPUT_MAX_DURATION_MINUTES" =~ ^[0-9]+$ ]]; then
+              echo "Invalid max_duration_minutes: $INPUT_MAX_DURATION_MINUTES"
+              exit 1
+            fi
+            export MAX_DURATION_SECONDS=$((INPUT_MAX_DURATION_MINUTES * 60))
+          else
+            export MAX_DURATION_SECONDS="$DEFAULT_MAX_DURATION_SECONDS"
+          fi
+          set +e
+          python sniper.py
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "Instance acquired or already exists."
+          elif [ "$status" -eq 2 ]; then
+            echo "Window completed without capacity yet; next scheduled run will continue."
+          else
+            echo "Fatal error (exit code $status)."
+            exit "$status"
+          fi
+
+      - name: Disable workflow after instance is acquired
+        if: steps.sniper.outputs.created == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/oci-sniper.yml/disable"
+          echo "Workflow disabled automatically."

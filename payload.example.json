@@ -1,0 +1,54 @@
+{
+  "availabilityDomain": "XXXX:AP-HYDERABAD-1-AD-1",
+  "compartmentId": "ocid1.tenancy.oc1..replace_with_your_tenancy_or_compartment_ocid",
+  "metadata": {
+    "ssh_authorized_keys": "ssh-rsa REPLACE_WITH_YOUR_SSH_PUBLIC_KEY"
+  },
+  "displayName": "instance-a1-free",
+  "sourceDetails": {
+    "sourceType": "image",
+    "imageId": "ocid1.image.oc1.ap-hyderabad-1.replace_with_your_image_ocid",
+    "bootVolumeSizeInGBs": 100,
+    "bootVolumeVpusPerGB": 10
+  },
+  "shape": "VM.Standard.A1.Flex",
+  "shapeConfig": {
+    "ocpus": 2,
+    "memoryInGBs": 12
+  },
+  "createVnicDetails": {
+    "assignPublicIp": true,
+    "subnetId": "ocid1.subnet.oc1.ap-hyderabad-1.replace_with_your_subnet_ocid",
+    "assignPrivateDnsRecord": true,
+    "assignIpv6Ip": false
+  },
+  "isPvEncryptionInTransitEnabled": true,
+  "instanceOptions": {
+    "areLegacyImdsEndpointsDisabled": true
+  },
+  "definedTags": {},
+  "freeformTags": {},
+  "availabilityConfig": {
+    "recoveryAction": "RESTORE_INSTANCE"
+  },
+  "agentConfig": {
+    "pluginsConfig": [
+      { "name": "Vulnerability Scanning", "desiredState": "DISABLED" },
+      { "name": "Oracle Java Management Service", "desiredState": "DISABLED" },
+      { "name": "OS Management Hub Agent", "desiredState": "DISABLED" },
+      { "name": "Management Agent", "desiredState": "DISABLED" },
+      { "name": "Fleet Application Management Service", "desiredState": "DISABLED" },
+      { "name": "Custom Logs Monitoring", "desiredState": "ENABLED" },
+      { "name": "Compute RDMA GPU Monitoring", "desiredState": "DISABLED" },
+      { "name": "Compute Instance Run Command", "desiredState": "ENABLED" },
+      { "name": "Compute Instance Monitoring", "desiredState": "ENABLED" },
+      { "name": "Compute HPC RDMA Auto-Configuration", "desiredState": "DISABLED" },
+      { "name": "Compute HPC RDMA Authentication", "desiredState": "DISABLED" },
+      { "name": "Cloud Guard Workload Protection", "desiredState": "ENABLED" },
+      { "name": "Block Volume Management", "desiredState": "DISABLED" },
+      { "name": "Bastion", "desiredState": "DISABLED" }
+    ],
+    "isMonitoringDisabled": false,
+    "isManagementDisabled": false
+  }
+}
