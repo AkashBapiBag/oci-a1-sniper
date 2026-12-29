@@ -6,7 +6,7 @@ on:
       interval_seconds:
         description: "Seconds between launch attempts (minimum 10)"
         required: false
-        default: "120"
+        default: "65"
         type: string
       max_duration_minutes:
         description: "How long this run loops before exiting for the next run (max ~330)"
@@ -63,7 +63,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          INTERVAL_SECONDS: ${{ inputs.interval_seconds || vars.INTERVAL_SECONDS || '120' }}
+          INTERVAL_SECONDS: ${{ inputs.interval_seconds || vars.INTERVAL_SECONDS || '65' }}
           JITTER_SECONDS: ${{ vars.JITTER_SECONDS || '0' }}
           MAX_ATTEMPTS: ${{ vars.MAX_ATTEMPTS || '0' }}
           INPUT_MAX_DURATION_MINUTES: ${{ inputs.max_duration_minutes }}
